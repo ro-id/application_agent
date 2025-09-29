@@ -18,6 +18,7 @@ from application_agent.agents.job_ad_agent import JobAdAgent
 from application_agent.agents.letter_agent import LetterAgent
 from application_agent.agents.CVlindedin_agent import LinkedInCVagent
 from application_agent.agents.jobsearchagent import JobSearchAgent
+from application_agent.agents.CVreduce_agent import CVAgent
 from application_agent.ui.ui_state import AppState
 from application_agent.tex_generator.my_doc import MyDocument
 
@@ -150,7 +151,7 @@ class AgentManager:
                         st.rerun()
         else:            
             st.markdown("## Cover letter agent")
-            agent_options = ["Job ad extraction", "Cover letter generation"]
+            agent_options = ["Job ad extraction", "CV modification", "Cover letter generation"]
             job_ad_infos = None
             if "job_ad_infos" in st.session_state:
                 job_ad_infos = st.session_state["job_ad_infos"]
@@ -176,10 +177,7 @@ class AgentManager:
                 if job_ad_source == "paste ad as text": 
                     JobAdAgent_input = {"str_source":   st.text_area("Paste the job ad text here", key="job_ad_text", height=300, placeholder="Paste the job ad text here", disabled=False)}
                 elif job_ad_source == "URL":
-                    JobAdAgent_input = {"web_source":  st.text_input("Job ad URL", key="job_ad_url",
-                                                    # placeholder="https://jobs.eon.com/en/job/-Senior-AI-Scientist-GenAI-Data-AI-f_m_d-Berlin?id=238370",
-                                                    # value="https://jobs.eon.com/en/job/-Senior-AI-Scientist-GenAI-Data-AI-f_m_d-Berlin?id=238370"
-                                                    )}
+                    JobAdAgent_input = {"web_source":  st.text_input("Job ad URL", key="job_ad_url")}
                 elif job_ad_source == "LinkedIn Job ID":
                     code = st.text_input("LinkedIn Job ID", key="job_ad_linkedin_id", placeholder="Enter LinkedIn Job ID")
                     if '/' in code:
@@ -191,13 +189,14 @@ class AgentManager:
             if job_ad_infos is not None:
                 self.manual_job_ad_editing(job_ad_infos)
             job_ad_infos_complete = True
-            if "Cover letter generation" in agents:
+            if "Cover letter generation" in agents or "CV modification" in agents:
                 for key in ["title", "summary", "language", "letter_recipient"]:
                     if job_ad_infos is None or key not in job_ad_infos or job_ad_infos[key] in [None, "", "please fill", "please_fill"]:
                         st.error(f"Key '{key}' missing in job ad information. Please check the extracted job ad data. Add infos otherwise the cover letter generation cannot be started.")
                         job_ad_infos_complete = False
             if st.button('Run Agents'):
-                if "Job ad extraction" in agents:                    
+                if "Job ad extraction" in agents:
+                    agents.remove("Job ad extraction")                  
                     my_bar = st.progress(0, text="Extracting job ad...")
                     self.show_current_agents_graph("Job ad extraction")
                     job_agent = JobAdAgent()
@@ -213,29 +212,66 @@ class AgentManager:
                     if response["is_real_job_ad"]:
                         job_ad_infos = response["job_ad"].get_job_ad_as_dict()
                         st.session_state["job_ad_infos"] = job_ad_infos
-                        if "Cover letter generation" in agents:
+                        if len(agents) > 0:
                             job_ad_infos_complete = True
                             for key in ["title", "summary", "language", "letter_recipient"]:
                                 if key not in job_ad_infos or job_ad_infos[key] in [None, "", "please fill", "please_fill"]:
                                     st.error(f"Key '{key}' missing in job ad information. Please check the extracted job ad data. Add infos otherwise the cover letter generation cannot be started.")
                                     job_ad_infos_complete = False
 
-                            st.session_state["continue_letter_generation_after_extraction"] = True
+                            st.session_state["continue_agents"] = True
                         st.rerun()
                     else:
                         st.error("The extracted job ad is not valid.")
                         st.rerun()
+                if "CV modification" in agents and job_ad_infos_complete:
+                    self.cv_modification_agent_run(job_ad_infos)
+                    agents.remove("CV modification")
+                    st.rerun()
                 if "Cover letter generation" in agents and job_ad_infos_complete:
                     self.cover_letter_agent_run(job_ad_infos)
+                    agents.remove("Cover letter generation")
                     st.rerun()
-            if "Job ad extraction" in agents and "continue_letter_generation_after_extraction" in st.session_state  and st.session_state["continue_letter_generation_after_extraction"]:
+            if "continue_agents" in st.session_state  and st.session_state["continue_agents"]:
                 job_ad_infos = st.session_state["job_ad_infos"]
+                if "CV modification" in agents:
+                    self.cv_modification_agent_run(job_ad_infos)
+                    agents.remove("CV modification")
+                    if len(agents) > 0:
+                        st.session_state["continue_agents"] = True
+                    else:
+                        st.session_state["continue_agents"] = False
+                    st.rerun()
                 self.cover_letter_agent_run(job_ad_infos)
-                st.session_state["continue_letter_generation_after_extraction"] = False
+                st.session_state["continue_agents"] = False
                 st.rerun()
             if "letter_dict" in st.session_state:
                 self.manual_letter(st.session_state["letter_dict"])
             self.show_cover_letter()
+    def cv_modification_agent_run(self, job_ad_infos):
+        my_bar = st.progress(0, text="Starting CV modification agent...")
+        self.show_current_agents_graph("CV modification")
+        cv_agent = CVAgent()
+        response = cv_agent(
+            job_ad_infos["title"],
+            job_ad_infos["summary"],
+            job_ad_infos["language"],
+            self.app_state.cv_data.return_as_dict(),
+            progress_bar=my_bar
+        )
+        if "token_df" in response:
+            if isinstance(response['token_df'], pd.DataFrame):
+                if "cv_token_df" in st.session_state:
+                    st.session_state["cv_token_df"] = pd.concat([st.session_state["cv_token_df"], response['token_df']], ignore_index=True)
+                else:
+                    st.session_state["cv_token_df"] = response['token_df']
+        self.app_state.cv_data.new_chrono_from_list(response.get("education_list", []) + response.get("experience_list", []))
+        self.app_state.cv_data.load_projects_from_list(response.get("projects", []))
+        st.session_state["cv_data"] = self.app_state.cv_data
+        from application_agent.ui.ui_cv import CVManager
+        cv_manager = CVManager(self.app_state)      
+        cv_manager.generate_cv_and_view()
+        store_data(self.app_state, False)
     def cover_letter_agent_run(self, job_ad_infos):
         my_bar = st.progress(0, text="Starting cover letter agent...")
         self.show_current_agents_graph("Cover letter generation")

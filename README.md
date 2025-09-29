@@ -298,6 +298,7 @@ graph TD;
 
 ```
 
+
 # Future features
 
 ## Job ad search agent

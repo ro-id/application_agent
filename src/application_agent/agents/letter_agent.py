@@ -66,8 +66,8 @@ class LetterAgentState(BaseModel):
         end_feedback (bool): Flag to indicate if feedback loop should end.
         response_metadata (list): Metadata about the responses.
     """
-    title: str = Field(default="", description="The title of the letter")
-    ad_summary: Dict[str, str] = Field(default={"tasks": None, "requirements_qualifications": None}, description="The summary of the letter")
+    title: str = Field(default="", description="The title of the job")
+    ad_summary: Dict[str, str] = Field(default={"tasks": None, "requirements_qualifications": None}, description="The summary of the job ad")
     language: str = Field(default="", description="The language of the letter")
     letter_recipient: Dict[str, Union[str, List[str]]] = Field(default={"company_name": None, "contact_person_name": None, "address": []}, description="The recipient of the letter")
     cv_data: Dict = Field(default=None, description="The CV data of the user")

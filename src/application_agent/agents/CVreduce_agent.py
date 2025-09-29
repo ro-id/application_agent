@@ -3,7 +3,7 @@ from langchain_community.document_loaders import WebBaseLoader
 from langchain_core.messages import HumanMessage, SystemMessage, AIMessage
 from langchain_openai import ChatOpenAI
 from pydantic import BaseModel, Field
-from typing import List, Literal, Optional, Union, Dict
+from typing import List, Literal, Optional, Union, Dict, Any
 import bs4
 from langgraph.graph import StateGraph, START, END
 import json
@@ -16,6 +16,7 @@ from application_agent.cv_data_handler.cv_data_handler import CvData
 from application_agent.tex_generator.my_doc import MyDocument
 from application_agent.utils.readme_writer import replace_all_mermaids_in_readme
 from application_agent.logger.my_logger import MY_LOGGER
+from application_agent.agents.utils import token_usage_parser   
 
 log_this = MY_LOGGER(__name__, True, 'debug')
 
@@ -36,77 +37,106 @@ else:
 
 
 
-
-
 class CVAgentState(BaseModel):
-    """
-    State of the CV agent graph.
-    Attributes:
-        title (str): The title of the CV.
-        ad_summary (str): The summary of the CV.
-        language (str): The language of the CV.
-        cv_data (CvData): The CV data of the user.
-        messages (list): The chat history.
-    """
-    title: str = Field(default="", description="The title of the CV")
-    ad_summary: str = Field(default="", description="The summary of the CV")
-    language: str = Field(default="", description="The language of the CV")
-    cv_data: CvData = Field(default=None, description="The CV data of the user")
-    messages: Optional[List[Union[HumanMessage, AIMessage, SystemMessage]]] = Field(default=None, description="The chat history")
+    title: str = Field(default="", description="The title of job")
+    ad_summary: Dict[str, str] = Field(default={"tasks": None, "requirements_qualifications": None}, description="The summary of the job ad")
+    language: str = Field(default="", description="The language of the letter")
+    cv_data: Dict = Field(default=None, description="The CV data of the user")
+    experience_list: List[Dict] = Field(default_factory=list, description="List of experience items in the CV")
+    education_list: List[Dict] = Field(default_factory=list, description="List of education items in the CV")
+    projects: List[Dict] = Field(default_factory=list, description="List of project items in the CV")
+    response_metadata: List[dict] = Field(default_factory=list, description="Metadata about the responses")
     model_config = {
         "arbitrary_types_allowed": True
     }
 
-
-
 # ------------------------------------------------------------
 # Node – modify CV to match job ad
 # ------------------------------------------------------------
-def modify_cv_to_match_job_ad(state: CVAgentState):
-    """Modify the CV to match the job ad.
+def modify_experience_items_to_match_job_ad(state: CVAgentState):
+    """Modify the experience items in the CV to match the job ad.
     Args:
         state (CVAgentState): State of the CV agent graph.
     Returns:
-        dict: Modified CV.
+        CVAgentState: Updated state with modified experience items.
     """
-    cv_file = "personal_data/agent_user/cv.json"
-    if os.path.isfile(cv_file):
-        cv_data = CvData()
-        cv_data.load_from_json(cv_file)
-        cv_dict = cv_data.return_as_dict()
-    else:
-        log_this(f"CV file {cv_file} not found. Please provide a valid CV file.", 'critical')
-        return None
+    chrono_list = state.cv_data.get("chrono_items", [])
+    experience_list = []
+    education_list = []
+    for item in chrono_list:
+        if item.get("type") == "education":
+            education_list.append(item)            
+        elif item.get("type") == "experience":
+            experience_item = item.copy()
+            description = experience_item.get("description", "")
+            prompt = prompts.modify_experience_item_description.format_messages(
+                title = state.title,
+                tasks = state.ad_summary.get("description", ""),
+                requirements_qualifications = state.ad_summary.get("requirements_qualifications", ""),
+                experience = description                
+            )
+            response = llm.invoke(prompt)
+            state.response_metadata.append(response.response_metadata)
+            json_response = json_response_parser(response, expected_dict={"description": None})
+            if json_response is not None and "description" in json_response:
+                experience_item["description"] = json_response["description"]
+            else:
+                log_this(f"No modified description could be generated for experience item: {item}", 'warning')
+            experience_list.append(experience_item)
+        else:
+            log_this(f"Unknown item type: {item.get('type')}", 'warning')
 
-    response = llm.invoke(prompts.modify_cv_to_match_job_ad_prompt.format_messages(
-        title = state.title,
-        tasks = state.ad_summary["tasks"],
-        requirements_qualifications = state.ad_summary["requirements_qualifications"],
-        experience = {"experience": cv_data.return_cv_chron_as_list(cv_data.chronological_experience)},
-        skills = {"skills": cv_dict["skills"]},
-        projects = {"projects": cv_dict["projects"]}
-    ))
+    return {
+        "experience_list": experience_list,
+        "education_list": education_list
+    }
+# ------------------------------------------------------------
+# Node – modify CV to match job ad
+# ------------------------------------------------------------
+def modify_project_items_to_match_job_ad(state: CVAgentState):
+    """Modify the project items in the CV to match the job ad.
+    Args:
+        state (CVAgentState): State of the CV agent graph.
+    Returns:
+        CVAgentState: Updated state with modified project items.
+    """
+    projects = state.cv_data.get("projects", [])
+    modified_projects = []
+    for project in projects:
+        project_item = project.copy()
+        short_description = project_item.get("short_description", "")
+        long_description = project_item.get("long_description", "")
+        prompt = prompts.modify_project_item_description.format_messages(
+            title = state.title,
+            tasks = state.ad_summary.get("tasks", ""),
+            requirements_qualifications = state.ad_summary.get("requirements_qualifications", ""),
+            long_description = long_description,
+            short_description = short_description
+        )
+        response = llm.invoke(prompt)
+        state.response_metadata.append(response.response_metadata)
+        json_response = json_response_parser(response, expected_dict={"long_description": None, "short_description": None, "keep_project": False})
 
-    print("Response from LLM:", response)
-    json_response = json_response_parser(response, expected_dict={
-        "experience": None,
-        "skills": None,
-        "projects": None
-    })
+        if json_response is not None and "keep_project" in json_response and json_response["keep_project"]:
+            if "long_description" in json_response:
+                project_item["long_description"] = json_response["long_description"]
+            if "short_description" in json_response:
+                project_item["short_description"] = json_response["short_description"]
+            modified_projects.append(project_item)
+    state.projects = modified_projects
+    return state
+# # ------------------------------------------------------------
+# # Node – store CV data
+# # ------------------------------------------------------------
+# def store_cv_data(state: CVAgentState):
+#     """Store the CV data in the state.
+#     Args:
+#         state (CVAgentState): State of the CV agent graph.
+#     Returns:
+#         CVAgentState: Updated state with stored CV data.
+#     """
 
-    if json_response is not None:
-        for key in json_response:
-            cv_dict[key] = json_response[key]
-
-        cv_dict["chrono_items"] = cv_data.return_cv_chron_as_list(cv_data.chronological_education) + json_response.get("experience", [])
-        with open(cv_file, 'w') as file:
-            json.dump(cv_dict, file, indent=4)
-    else:
-        log_this("No modified CV could be generated.", 'critical')
-   
-
-    return {"cv_dict": cv_dict}
-
+#     return state
 
 # ------------------------------------------------------------
 # Node – translate CV to job ad language
@@ -120,12 +150,14 @@ class CVAgent:
 
         # Build graph
         builder = StateGraph(CVAgentState)
-        builder.add_node("modify_cv_to_match_job_ad", modify_cv_to_match_job_ad)
+        builder.add_node("modify_experience_items_to_match_job_ad", modify_experience_items_to_match_job_ad)
+        builder.add_node("modify_project_items_to_match_job_ad", modify_project_items_to_match_job_ad)
 
         # Logic
-        builder.add_edge(START, "modify_cv_to_match_job_ad")       
-        builder.add_edge("modify_cv_to_match_job_ad", END)
-    
+        builder.add_edge(START, "modify_experience_items_to_match_job_ad")
+        builder.add_edge("modify_experience_items_to_match_job_ad", "modify_project_items_to_match_job_ad")
+        builder.add_edge("modify_project_items_to_match_job_ad", END)
+
 
         # Add
         graph = builder.compile()
@@ -134,14 +166,14 @@ class CVAgent:
         # graph.get_graph().draw_mermaid_png(output_file_path="docu/job_ad_agent_graph.png")
         mermaid = graph.get_graph().draw_mermaid()
 
-        with open('job_ad_agent_graph.mmd', 'w') as f:
+        with open('CVreduceagent.mmd', 'w') as f:
             f.write(mermaid)
 
         replace_all_mermaids_in_readme()
         self.graph = graph
 
 
-    def __call__(self, title:str, ad_summary:str, language:str, cv_data:CvData):
+    def __call__(self, title:str, ad_summary:str, language:str, cv_data:CvData, progress_bar=None) -> Dict[str, Any]:
         """Run the CVAgent workflow with the provided job ad.
         Args:
             title (str): The title of the job ad.
@@ -149,13 +181,20 @@ class CVAgent:
             language (str): The language of the job ad.
             cv_data (CV_DATA): The CV data of the user.
         """
-        log_this(f"Starting CVAgent for job ad: {title}", 'debug')
-        return self.graph.invoke(
-            {
-                "title": title,
-                "ad_summary": ad_summary,
-                "language": language,
-                "cv_data": cv_data
-            }
-        )
+        i = 0
+        for chunk in self.graph.stream({
+            "title": title,
+            "ad_summary": ad_summary,
+            "language": language,
+            "cv_data": cv_data
+        }):
+            if progress_bar is not None:
+                progress_bar.progress(i / len(self.graph.nodes), text=f"Processing {list(chunk.keys())[0]}...")
+            i += 1
+        log_this(f"CV Agent finished processing job ad '{title}', {chunk}", 'info')
+        response_metadata = chunk[list(chunk.keys())[0]]["response_metadata"]
+        token_usage = token_usage_parser(response_metadata)
+        return_dict = chunk[list(chunk.keys())[0]]
+        return_dict['token_df'] = token_usage
+        return return_dict
         

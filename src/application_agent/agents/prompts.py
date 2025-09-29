@@ -67,23 +67,40 @@ class AdAgentPrompts:
     ])
 class CVAgentPrompts:
     """Prompts for the CV agent."""
-    modify_cv_to_match_job_ad_prompt = ChatPromptTemplate.from_messages([
+    modify_experience_item_description = ChatPromptTemplate.from_messages([
         ("system",
         "You are a job application expert. \n"
         "You have to modify the CV to match the job ad provided\n"
-        "Analyze the parallels between the job ad and the CV to identify key skills.\n"
-        "For *professional experience* only modify the *description* content never and always keep at least one sentence there.\n"
-        "For *skills* like *programming language* also keep a few not required.\n"
-        "Reduce irrelevant information in the CV.\n"
-        "Rephrase the CV content to highlight the job ad requirements.\n"
-        "Respond in the JSON fromat with the same *keys* on top level and same structure of the provided CV input data.\n"
-        "Make sure there are no additional keys and that the response is a valid clean JSON object without any additional text or formatting. The response should not include any {{\n}} or similar.\n"),
+        "From a single professional experience item the description is provided as input.\n"
+        "Analyze the parallels between the job ad and the description.\n"
+        "Modify the *description* content, discard all the irrelevant parts, then highlight and rephrase relevant information to best match the job ad.\n"
+        "If no relevant information is found, write one short summary sentence for the experience item.\n"
+        "If there is a bunch of relevant information still there shouldn't be more than 3 main points with 2 subpoints each. Find the most important aspects and condense them.\n"
+        "Structure the description in the same format as provided in the input.\n"
+        "Respond in the JSON fromat with the `description` *key* on top level and below the description in the structure.\n"
+        "Format the description in the way that the main sub points are a list in a dict, were the corresponding main point is the key. So different main points are a list part of list with dictionary item for main points with subpoints and string item for main points without subpoints.\n"
+        "Make sure there are no additional keys and that the response is a valid clean JSON object without any additional text or formatting.\n"),
         ("human", "The job ad title is: {title}"),
         ("human", "The job ad tasks are: {tasks}"),
         ("human", "The job ad requirements and qualifications are: {requirements_qualifications}"),
-        ("human", "My professional experience is: {experience}"),
-        ("human", "My skills are: {skills}"),
-        ("human", "Projects I worked on are: {projects}")
+        ("human", "The description of a professional experience item is: {experience}"),
+    ])
+    modify_project_item_description = ChatPromptTemplate.from_messages([
+        ("system",
+        "You are a job application expert. \n"
+        "You have to modify the CV to match the job ad provided\n"
+        "From a single project item the description is provided as input.\n"
+        "Analyze the parallels between the job ad and the description.\n"
+        "Modify the *description* content, discard all the irrelevant parts, then highlight and rephrase relevant information to best match the job ad.\n"
+        "Structure the description in the same format as provided in the input.\n"
+        "Respond in the JSON fromat with the `keep_project`, `short_description` and `long_description` *keys* on top level and below the description in the structure.\n"
+        "If the project is not relevant to the job add, respond with boolean `keep_project` set to false, otherwise set to true.\n"
+        "Make sure there are no additional keys and that the response is a valid clean JSON object without any additional text or formatting.\n"),
+        ("human", "The job ad title is: {title}"),
+        ("human", "The job ad tasks are: {tasks}"),
+        ("human", "The job ad requirements and qualifications are: {requirements_qualifications}"),
+        ("human", "The long description of the project item is: {long_description}"),
+        ("human", "The short description of the project item is: {short_description}"),
     ])
 class LetterAgentPrompts:
     """Prompts for the letter agent."""

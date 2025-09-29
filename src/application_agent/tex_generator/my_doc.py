@@ -263,7 +263,7 @@ class MyDocument(Document):
         self.append(NoEscape(r"\makelettertitle % Print letter title"))
 
         self.append(NoEscape(r"\reversemarginpar"))
-        self.append(NoEscape(r"\marginnote{\rotatebox{90}{ \parbox{8cm}{ \tiny This document was generated with an AI-Agent developed by Robin Iding. The Agents workflow utilizes LangGraph, LangChain, OpenAI API and \LaTeX in Python. \\ Soon available as Docker image on GitHub \href{https://github.com/ro-id}{Robin Iding: ro-id}.}}}[0cm]"))
+        self.append(NoEscape(r"\marginnote{\rotatebox{90}{ \parbox{8cm}{ \tiny This document was generated with an AI-Agent developed by Robin Iding. The Agents workflow utilizes LangGraph, LangChain, OpenAI API and \LaTeX in Python. \\ Available on \href{https://hub.docker.com/r/ro6in/application-agent}{Docker} or \href{https://github.com/ro-id/application_agent}{GitHub}.}}}[0cm]"))
 
         for paragraph in letter_dict["text_paragraphs"]:
             self.append(paragraph)
