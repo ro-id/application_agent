@@ -1,0 +1,42 @@
+[project]
+classifiers = ["Private :: Do Not Upload"]
+name = "application-agent"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Robin Iding", email = "robin.x10.iding@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "bs4>=0.0.2",
+    "chromadb>=1.1.0",
+    "fastmcp>=2.12.3",
+    "keyring>=25.6.0",
+    "langchain-community>=0.3.27",
+    "langchain-mcp-adapters>=0.1.9",
+    "langchain-openai>=0.3.30",
+    "langgraph>=0.6.5",
+    "linkedin-scraper",
+    "pylatex>=1.4.2",
+    "streamlit>=1.48.0",
+    "streamlit-mermaid>=0.3.0",
+    "streamlit-pdf-viewer>=0.0.26",
+]
+
+[project.scripts]
+application-agent = "application_agent:webapp"
+
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[dependency-groups]
+dev = [
+    "application-agent",
+    "pytest>=8.4.1",
+]
+
+[tool.uv.sources]
+linkedin-scraper = { git = "https://github.com/stickerdaniel/linkedin_scraper.git", rev = "30f448df90af834bafb7d9e4caebfd0032605163" }
+

@@ -1,0 +1,30 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+.pytest_cache
+
+# Virtual environments
+.venv
+
+*.zip
+*.csv
+*.log
+log_files/
+log_files.zip
+# .personal_data
+
+# Tex docs
+tex_output/*
+temp_tex.zip
+log_files.zip
+temp.csv
+
+*chromadb/
+*.sqlite3
+personal_data.zip
+
+personal_data/*

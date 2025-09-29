@@ -1,0 +1,9 @@
+- `LINKEDINCOOKIE` is required for this feature.
+- Provide the URL to your LinkedIn profile.
+- LinkedInScraper is utelized to scrape the data from the profile, logged in with the `LINKEDINCOOKIE`. Unfortunatly the packe is not well maintained, so the method has some limitations, common troubles are:
+    - Several profession experince items are interpreted by the package as a single on.
+    - For educational background the packes does not provide the dates.
+    - General mixup of the entries in the dictionary of the package.
+- The agent now has to go through the experience items provided by LinkedInScraper, the full dictionary an entry is passed and newly sorted with the help of the LLM. The cleaning is fine information are passed to the intended keys, no haluzinations of the inforamtion not give or wrong placements.
+- The clearing the stations of eduaction background is done similar to the experience, but dates are never proived for educational items by the LinkedInScraper so semi random placeholder are created.
+- After the agents workflow the CV is generated based on the extraced data.

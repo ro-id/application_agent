@@ -1,0 +1,27 @@
+---
+config:
+  flowchart:
+    curve: linear
+---
+graph TD;
+	__start__([<p>__start__</p>]):::first
+	write_cover_letter_paragraphs(write_cover_letter_paragraphs)
+	query_cv_data(query_cv_data)
+	write_cover_letter_paragraphs_with_cv(write_cover_letter_paragraphs_with_cv)
+	write_cover_letter_extensions(write_cover_letter_extensions)
+	generate_cover_letter(generate_cover_letter)
+	feedback_loop(feedback_loop)
+	__end__([<p>__end__</p>]):::last
+	__start__ --> write_cover_letter_extensions;
+	feedback_loop -.-> __end__;
+	feedback_loop -.-> write_cover_letter_paragraphs;
+	feedback_loop -.-> write_cover_letter_paragraphs_with_cv;
+	generate_cover_letter --> feedback_loop;
+	query_cv_data --> write_cover_letter_paragraphs_with_cv;
+	write_cover_letter_extensions -.-> query_cv_data;
+	write_cover_letter_extensions -.-> write_cover_letter_paragraphs;
+	write_cover_letter_paragraphs --> generate_cover_letter;
+	write_cover_letter_paragraphs_with_cv --> generate_cover_letter;
+	classDef default fill:#f2f0ff,line-height:1.2
+	classDef first fill-opacity:0
+	classDef last fill:#bfb6fc

@@ -1,0 +1,38 @@
+---
+config:
+  flowchart:
+    curve: linear
+---
+graph TD;
+	__start__([<p>__start__</p>]):::first
+	load_job_ad_web(load_job_ad_web)
+	load_job_ad_plain_text(load_job_ad_plain_text)
+	load_job_ad_linkedin(load_job_ad_linkedin)
+	validate_job_ad_content(validate_job_ad_content)
+	validate_meta_title(validate_meta_title)
+	extract_job_title_from_content(extract_job_title_from_content)
+	extract_recipient_for_cover_letter(extract_recipient_for_cover_letter)
+	extract_language_from_job_ad(extract_language_from_job_ad)
+	extract_relevant_info_from_job_ad(extract_relevant_info_from_job_ad)
+	store_job_ad(store job ad)
+	__end__([<p>__end__</p>]):::last
+	__start__ -.-> __end__;
+	__start__ -.-> load_job_ad_linkedin;
+	__start__ -.-> load_job_ad_plain_text;
+	__start__ -.-> load_job_ad_web;
+	extract_job_title_from_content --> extract_recipient_for_cover_letter;
+	extract_language_from_job_ad --> extract_relevant_info_from_job_ad;
+	extract_recipient_for_cover_letter --> extract_language_from_job_ad;
+	extract_relevant_info_from_job_ad --> store_job_ad;
+	load_job_ad_linkedin --> validate_job_ad_content;
+	load_job_ad_plain_text --> validate_job_ad_content;
+	load_job_ad_web --> validate_job_ad_content;
+	validate_job_ad_content -.-> __end__;
+	validate_job_ad_content -.-> extract_job_title_from_content;
+	validate_job_ad_content -.-> validate_meta_title;
+	validate_meta_title -.-> extract_job_title_from_content;
+	validate_meta_title -.-> extract_recipient_for_cover_letter;
+	store_job_ad --> __end__;
+	classDef default fill:#f2f0ff,line-height:1.2
+	classDef first fill-opacity:0
+	classDef last fill:#bfb6fc
