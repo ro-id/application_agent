@@ -128,34 +128,6 @@ uv run --with streamlit streamlit run main.py
 %%%job_search_agent_graph.mmd###
 ```
 
-# AI Engineering Capstone
-
-Case 2: AI Agent for Task Automation
-
-### Objective: Develop an AI agent capable of automating complex workflows such as data analysis, report generation, or customer support.
-Several complex agent workflows are developed. See [Describtion of the Use Case](#Describtion-of-the-Use-Case)
-
-### Key Tools: LangChain, Python/JavaScript, OpenAI Function Calling, external APIs.
-Used key tools are LangChain, Python, OpenAI function calling (with self developed MCP), the self developed MCP calls an API
-
-### Steps:
-
-1. Agent Design:
-  - The Agents purpose and capabilities is clearly defined in [Describtion of the Use Case](#Describtion-of-the-Use-Case).
-2. Tool Integration:
-  - The Agent is quiped with API calling, web scraping and database queries. [Technical description](#Technical-description)
-3. Agent Execution:
-  - One of the developed agents has a LongTerm Memory for user preferences. 
-  - Several of the developed agent consist out of consecutive steps with LLM calls to improve the results.
-4. Interactive Prototyping:
-  - There is an extensive and complex streamlit webapp, with many different visualization features and embeeded documentation.
-5. Evaluation:
-  - The agent is extensivly tested and based on the evaluation several enhancements are implemented.
-  - Also, the cover letter from the agent are already used for application, that also already lead to an interview.
-6. Documentation:
-  - This RAEDME is a comprehensive report detailing functionality. Party of this documentation are also embeeded in the corresponding feature of the webapp.
-  - Ethical considerations involve that AI generated content should be labelled. A sidemark label is always on the generated PDF. Alos, all AI handeld personal data is publicly available.
-
 
 # Future features
 
