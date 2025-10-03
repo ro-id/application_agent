@@ -288,20 +288,20 @@ class MyDocument(Document):
             self.append(Command("section", "Professional experience"))
             
             for line in anit_chrono_lines_expi:
-                self.append(NoEscape(line.replace(" & ", " \& ").replace("+",r"\texttt{+}")))
+                self.append(NoEscape(line.replace(" & ", " \& ").replace("+",r"\texttt{+}")+ " "))
 
         if len(anit_chrono_lines_edu) > 0:
 
             self.append(Command("section", "Education"))
             
             for line in anit_chrono_lines_edu:
-                self.append(NoEscape(line.replace(" & ", " \& ").replace("+",r"\texttt{+}")))
+                self.append(NoEscape(line.replace(" & ", " \& ").replace("+",r"\texttt{+}")+ " "))
 
         if projects is not None and len(projects) > 0:
             self.append(Command("section", "Projects"))
             for project in projects:
                 for line in project:
-                    self.append(NoEscape(line.replace(" & ", " \& ").replace("+",r"\texttt{+}")))
+                    self.append(NoEscape(line.replace(" & ", " \& ").replace("+",r"\texttt{+}")+ " "))
 
         if skills is not None and len(skills) > 0:
             if isinstance(skills, pd.DataFrame):
@@ -321,7 +321,7 @@ class MyDocument(Document):
                             skillstring += ", "
                         skillstring += skill.replace("+",r"\texttt{+}")
                     
-                    self.append(NoEscape(r"\cvitem{\cvskill{"+ str(skill_level) +r"}}{" + skillstring + r"}"))
+                    self.append(NoEscape(r"\cvitem{\cvskill{"+ str(skill_level) +r"}}{" + skillstring + r"}"+ " "))
 
         if languages is not None and len(languages) > 0:
             self.append(Command("section", "Languages"))

@@ -77,9 +77,9 @@ def modify_experience_items_to_match_job_ad(state: CVAgentState):
             )
             response = llm.invoke(prompt)
             state.response_metadata.append(response.response_metadata)
-            json_response = json_response_parser(response, expected_dict={"description": None})
-            if json_response is not None and "description" in json_response:
-                experience_item["description"] = json_response["description"]
+            json_response = json_response_parser(response, expected_dict={"main_points": None})
+            if json_response is not None and "main_points" in json_response:
+                experience_item["description"] = json_response["main_points"]
             else:
                 log_this(f"No modified description could be generated for experience item: {item}", 'warning')
             experience_list.append(experience_item)

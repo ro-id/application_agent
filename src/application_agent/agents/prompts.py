@@ -77,7 +77,7 @@ class CVAgentPrompts:
         "If no relevant information is found, write one short summary sentence for the experience item.\n"
         "If there is a bunch of relevant information still there shouldn't be more than 3 main points with 2 subpoints each. Find the most important aspects and condense them.\n"
         "Structure the description in the same format as provided in the input.\n"
-        "Respond in the JSON fromat with the `description` *key* on top level and below the description in the structure.\n"
+        "Respond in the JSON fromat with the `main_points` *key* on top level and below the description in the structure.\n"
         "Format the description in the way that the main sub points are a list in a dict, were the corresponding main point is the key. So different main points are a list part of list with dictionary item for main points with subpoints and string item for main points without subpoints.\n"
         "Make sure there are no additional keys and that the response is a valid clean JSON object without any additional text or formatting.\n"),
         ("human", "The job ad title is: {title}"),
