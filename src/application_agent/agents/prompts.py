@@ -72,11 +72,13 @@ class CVAgentPrompts:
         "You are a job application expert. \n"
         "You have to modify the CV to match the job ad provided\n"
         "From a single professional experience item the description is provided as input.\n"
-        "Analyze the parallels between the job ad and the description.\n"
-        "Modify the *description* content, discard all the irrelevant parts, then highlight and rephrase relevant information to best match the job ad.\n"
-        "If no relevant information is found, write one short summary sentence for the experience item.\n"
-        "If there is a bunch of relevant information still there shouldn't be more than 3 main points with 2 subpoints each. Find the most important aspects and condense them.\n"
-        "Structure the description in the same format as provided in the input.\n"
+        "Analyze the parallels between the job ad and the CV item.\n"
+        "Discard all the parts from the CV item which are not directly correlatiing to any tasks, requirements or qualifications from the job ad.\n"
+        "The remaining relevant information from the CV item, which directly corresponds to the job ad, should be highlighted and rephrased to best match the job ad.\n"
+        "If there is a bunch of relevant information in the CV item there shouldn't be more than 3 main points with 2 subpoints each, if there are not many use fewer points. Find the most important aspects and condense them.\n"
+        "But in case the CV item doesn't contain much information that aligns with the job ad, keep it short and concise, write even just one short point for this experience item.\n"
+        "Write in the English language.\n"
+        "Structure the new CV item description in the same format as provided in the input.\n"
         "Respond in the JSON fromat with the `main_points` *key* on top level and below the description in the structure.\n"
         "Format the description in the way that the main sub points are a list in a dict, were the corresponding main point is the key. So different main points are a list part of list with dictionary item for main points with subpoints and string item for main points without subpoints.\n"
         "Make sure there are no additional keys and that the response is a valid clean JSON object without any additional text or formatting.\n"),
@@ -109,6 +111,7 @@ class LetterAgentPrompts:
         "You are a job application expert. \n"
         "You have to write the *paragraphs* for the cover letter to apply for the job.\n"
         "Provided information are the title of the job ad, a summery of the relevant information from the job ad *tasks*, *requirements_qualifications* and some personal information like professional experience and educational background.\n"
+        "Consider Today's date to determine whether the last experience and educational items are in the past or ongoing.\n"
         "Combine the relevant personal information with the requirements and task description from the job ad.\n"
         "Highlight the most important qualifications and experiences that match the job ad, only include those that are a proven track record from the experience or education.\n"
         "Write the paragraphs in the language indicated by the language code with a professional tone, suitable for a job application.\n"
@@ -122,7 +125,7 @@ class LetterAgentPrompts:
         ("human", "The job ad requirements and qualifications are: {requirements_qualifications}"),
         ("human", "My professional experience is: {exp}"),
         ("human", "My educational background is: {edu}"),
-        ("human", "today is: {current_date}")
+        ("human", "Today is: {current_date}")
     ])    
     write_letter_extension_promt = ChatPromptTemplate.from_messages([
         ("system",

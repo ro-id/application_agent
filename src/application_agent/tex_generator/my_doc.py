@@ -157,7 +157,7 @@ class MyDocument(Document):
         return tex
     
 
-    def make_CV(self, anit_chrono_lines_edu, anit_chrono_lines_expi, languages = None, skills = None, projects= None):
+    def make_CV(self, anit_chrono_lines_edu, anit_chrono_lines_expi, languages = None, skills = None, projects= None, side_disclaimer=False) -> str:
         """Generate the CV document and PDF.
         Args:
             anit_chrono_lines_edu (list): Education lines for CV.
@@ -168,7 +168,7 @@ class MyDocument(Document):
         Returns:
             str: LaTeX string of the CV.
         """
-        self.CV(anit_chrono_lines_edu, anit_chrono_lines_expi, languages, skills, projects)
+        self.CV(anit_chrono_lines_edu, anit_chrono_lines_expi, languages, skills, projects, side_disclaimer=side_disclaimer)
         try:
             self.generate_pdf(filepath=r'tex_output/CV', clean=False, clean_tex=False, compiler='pdflatex')
         except Exception as e:
@@ -271,7 +271,7 @@ class MyDocument(Document):
 
         self.append(NoEscape(r"\makeletterclosing % Print letter signature"))
 
-    def CV(self, anit_chrono_lines_edu, anit_chrono_lines_expi, languages = None, skills = None, projects= None):
+    def CV(self, anit_chrono_lines_edu, anit_chrono_lines_expi, languages = None, skills = None, projects= None, side_disclaimer=False):
         """Create the content of the CV in LaTeX format.
         Args:
             anit_chrono_lines_edu (list): Education lines for CV.
@@ -282,6 +282,9 @@ class MyDocument(Document):
         """
         self.append(Command("newpage")) 
         self.append(Command("makecvtitle"))
+
+        self.append(NoEscape(r"\reversemarginpar"))
+        self.append(NoEscape(r"\marginnote{\rotatebox{90}{ \parbox{8cm}{ \tiny This document was generated with an AI-Agent developed by Robin Iding. The Agents workflow utilizes LangGraph, LangChain, OpenAI API and \LaTeX in Python. \\ Available on \href{https://hub.docker.com/r/ro6in/application-agent}{Docker} or \href{https://github.com/ro-id/application_agent}{GitHub}.}}}[0cm]"))
 
         if len(anit_chrono_lines_expi) > 0:
 

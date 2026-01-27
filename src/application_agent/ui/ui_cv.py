@@ -392,7 +392,8 @@ class CVManager:
                 anit_chrono_lines_expi=self.app_state.cv_data.get_tex_expirience_anti_chron(),
                 languages=self.app_state.cv_data.languages,
                 skills=self.app_state.cv_data.skills_df,
-                projects=self.app_state.cv_data.return_projects_as_tex()
+                projects=self.app_state.cv_data.return_projects_as_tex(),
+                side_disclaimer=True
             )
         except Exception as e:
             st.error(f"Error generating CV: {e}")

@@ -102,54 +102,18 @@ class AgentManager:
                     st.error(f"Error displaying job listings: {e}")
     def cover_letter_agent(self):
         """Generate a cover letter using the agent and user data."""
-        with st.expander("Show explanation", expanded=False):
-            which_to_explain = st.selectbox("Which topic do you want to explain?", ["Ad extraction", "Letter generation"], key="explanation_toggle")
-            if which_to_explain == "Letter generation":
-                with open("docu/letter.md", 'r') as f:
-                    docu = f.read()
-            else:
-                with open("docu/ad.md", 'r') as f:
-                    docu = f.read()
-            st.markdown(docu)
         if "resume_with_user_input" in st.session_state:
-            self.show_cover_letter()
-            st.markdown("## Regenerate the paragraphs based on feedback")
-            st.markdown("Type `quit` or `exit` to stop the feedback loop.")
-            user_prompt = self.feed_back_chat(st.session_state["messages"])
-            if user_prompt is not None:
-                my_bar = st.progress(0, text="responding ...")
-                self.show_current_agents_graph("Cover letter generation")
-                response = st.session_state["resume_with_user_input"](user_prompt, progress_bar=my_bar)
-                if 'resume_with_user_input' in response:
-                    st.session_state["messages"] = response['messages']
-                    st.session_state["resume_with_user_input"] = response['resume_with_user_input']
-                    st.rerun()
+            self.cover_letter_feedback_loop()            
+        else:
+            with st.expander("Show explanation", expanded=False):
+                which_to_explain = st.selectbox("Which topic do you want to explain?", ["Ad extraction", "Letter generation"], key="explanation_toggle")
+                if which_to_explain == "Letter generation":
+                    with open("docu/letter.md", 'r') as f:
+                        docu = f.read()
                 else:
-                    st.session_state.pop("resume_with_user_input")
-                    st.session_state.pop("messages")
-                    if "token_df" in response:
-                        if isinstance(response['token_df'], pd.DataFrame):
-                            if "letter_token_df" in st.session_state:
-                                st.session_state["letter_token_df"] = pd.concat([st.session_state["letter_token_df"], response['token_df']], ignore_index=True)
-                            else:
-                                st.session_state["letter_token_df"] = response['token_df']
-                    letter_dict = {
-                        "recipient": {},
-                        "job_title": response["title"],
-                        "text_paragraphs": response["letter_paragraphs"],
-                        }
-                    for key in response["letter_recipient"]:
-                        letter_dict["recipient"][key] = response["letter_recipient"][key]
-                    for key in response["letter_extensions"]:
-                        if response["letter_extensions"][key] is not None:
-                            letter_dict[key] = response["letter_extensions"][key]
-                    st.session_state["letter_dict"] = letter_dict
-                    if "user_preferences" in response:
-                        st.session_state["user_preferences"] = response["user_preferences"]
-                        with open("personal_data/"+ self.app_state.user + "/preferences.json", 'w') as json_file:
-                            json.dump(st.session_state["user_preferences"], json_file, indent=4)
-                        st.rerun()
-        else:            
+                    with open("docu/ad.md", 'r') as f:
+                        docu = f.read()
+                st.markdown(docu)         
             st.markdown("## Cover letter agent")
             agent_options = ["Job ad extraction", "CV modification", "Cover letter generation"]
             job_ad_infos = None
@@ -162,17 +126,10 @@ class AgentManager:
             agents = st.pills("Choose the active agents", agent_options, key="active_agents", selection_mode="multi")
             if "Cover letter generation" in agents:
                 st.session_state["advanced_par"] = st.toggle("advanced paragraph generation option", key="advanced_par_toggle", value=True)
-
-            if "Cover letter generation" in agents and not "Job ad extraction" in agents and job_ad_infos is None:
-                st.warning("You chose cover letter generation without providing job ad information. Job ad extraction agent is automatically added. Please provide a job ad URL.")
-                agents.append("Job ad extraction")
-
             if "Job ad extraction" in agents:
-
                 extraction_options = ["URL", "paste ad as text"]
                 if "LINKEDINCOOKIE" in os.environ and os.getenv("LINKEDINCOOKIE") != "":
                     extraction_options.append("LinkedIn Job ID")
-
                 job_ad_source = st.selectbox("Choose job ad source", options=extraction_options, key="job_ad_source")
                 if job_ad_source == "paste ad as text": 
                     JobAdAgent_input = {"str_source":   st.text_area("Paste the job ad text here", key="job_ad_text", height=300, placeholder="Paste the job ad text here", disabled=False)}
@@ -195,59 +152,83 @@ class AgentManager:
                         st.error(f"Key '{key}' missing in job ad information. Please check the extracted job ad data. Add infos otherwise the cover letter generation cannot be started.")
                         job_ad_infos_complete = False
             if st.button('Run Agents'):
-                if "Job ad extraction" in agents:
-                    agents.remove("Job ad extraction")                  
-                    my_bar = st.progress(0, text="Extracting job ad...")
-                    self.show_current_agents_graph("Job ad extraction")
-                    job_agent = JobAdAgent()
-                    response = job_agent(JobAdAgent_input, my_bar)
-                    if "token_df" in response:
-                        if isinstance(response['token_df'], pd.DataFrame):
-                            if "ad_token_df" in st.session_state:
-                                st.session_state["ad_token_df"] = pd.concat([st.session_state["ad_token_df"], response['token_df']], ignore_index=True)
-                            else:
-                                st.session_state["ad_token_df"] = response['token_df']
-                    my_bar.empty()
-
-                    if response["is_real_job_ad"]:
-                        job_ad_infos = response["job_ad"].get_job_ad_as_dict()
-                        st.session_state["job_ad_infos"] = job_ad_infos
-                        if len(agents) > 0:
-                            job_ad_infos_complete = True
-                            for key in ["title", "summary", "language", "letter_recipient"]:
-                                if key not in job_ad_infos or job_ad_infos[key] in [None, "", "please fill", "please_fill"]:
-                                    st.error(f"Key '{key}' missing in job ad information. Please check the extracted job ad data. Add infos otherwise the cover letter generation cannot be started.")
-                                    job_ad_infos_complete = False
-
-                            st.session_state["continue_agents"] = True
+                st.session_state["peding_agents"] = agents.copy()
+            if "peding_agents" in st.session_state:
+                if "Job ad extraction" in st.session_state["peding_agents"]:
+                    self.job_ad_extraction_agent_run(JobAdAgent_input)
+                    st.session_state["peding_agents"].remove("Job ad extraction")
+                    st.rerun()
+                elif job_ad_infos_complete:
+                    if "CV modification" in st.session_state["peding_agents"]:
+                        self.cv_modification_agent_run(job_ad_infos)
+                        st.session_state["peding_agents"].remove("CV modification")
                         st.rerun()
-                    else:
-                        st.error("The extracted job ad is not valid.")
+                    elif "Cover letter generation" in st.session_state["peding_agents"]:
+                        self.cover_letter_agent_run(job_ad_infos)
+                        st.session_state["peding_agents"].remove("Cover letter generation")
                         st.rerun()
-                if "CV modification" in agents and job_ad_infos_complete:
-                    self.cv_modification_agent_run(job_ad_infos)
-                    agents.remove("CV modification")
+                else:
+                    st.error("Job ad information incomplete. Please check the extracted job ad data. Add infos otherwise the cover letter generation cannot be started.")
+                    st.session_state["peding_agents"] = []
                     st.rerun()
-                if "Cover letter generation" in agents and job_ad_infos_complete:
-                    self.cover_letter_agent_run(job_ad_infos)
-                    agents.remove("Cover letter generation")
-                    st.rerun()
-            if "continue_agents" in st.session_state  and st.session_state["continue_agents"]:
-                job_ad_infos = st.session_state["job_ad_infos"]
-                if "CV modification" in agents:
-                    self.cv_modification_agent_run(job_ad_infos)
-                    agents.remove("CV modification")
-                    if len(agents) > 0:
-                        st.session_state["continue_agents"] = True
-                    else:
-                        st.session_state["continue_agents"] = False
-                    st.rerun()
-                self.cover_letter_agent_run(job_ad_infos)
-                st.session_state["continue_agents"] = False
-                st.rerun()
             if "letter_dict" in st.session_state:
                 self.manual_letter(st.session_state["letter_dict"])
             self.show_cover_letter()
+    def job_ad_extraction_agent_run(self, JobAdAgent_input):
+        my_bar = st.progress(0, text="Extracting job ad...")
+        self.show_current_agents_graph("Job ad extraction")
+        job_agent = JobAdAgent()
+        response = job_agent(JobAdAgent_input, my_bar)
+        if "token_df" in response:
+            if isinstance(response['token_df'], pd.DataFrame):
+                if "ad_token_df" in st.session_state:
+                    st.session_state["ad_token_df"] = pd.concat([st.session_state["ad_token_df"], response['token_df']], ignore_index=True)
+                else:
+                    st.session_state["ad_token_df"] = response['token_df']
+        my_bar.empty()
+        if response["is_real_job_ad"]:
+            job_ad_infos = response["job_ad"].get_job_ad_as_dict()
+            st.session_state["job_ad_infos"] = job_ad_infos
+        else:
+            st.error("The extracted job ad is not valid.")
+    def cover_letter_feedback_loop(self):
+        self.show_cover_letter()
+        st.markdown("## Regenerate the paragraphs based on feedback")
+        st.markdown("Type `quit` or `exit` to stop the feedback loop.")
+        user_prompt = self.feed_back_chat(st.session_state["messages"])
+        if user_prompt is not None:
+            my_bar = st.progress(0, text="responding ...")
+            self.show_current_agents_graph("Cover letter generation")
+            response = st.session_state["resume_with_user_input"](user_prompt, progress_bar=my_bar)
+            if 'resume_with_user_input' in response:
+                st.session_state["messages"] = response['messages']
+                st.session_state["resume_with_user_input"] = response['resume_with_user_input']
+                st.rerun()
+            else:
+                st.session_state.pop("resume_with_user_input")
+                st.session_state.pop("messages")
+                if "token_df" in response:
+                    if isinstance(response['token_df'], pd.DataFrame):
+                        if "letter_token_df" in st.session_state:
+                            st.session_state["letter_token_df"] = pd.concat([st.session_state["letter_token_df"], response['token_df']], ignore_index=True)
+                        else:
+                            st.session_state["letter_token_df"] = response['token_df']
+                letter_dict = {
+                    "recipient": {},
+                    "job_title": response["title"],
+                    "text_paragraphs": response["letter_paragraphs"],
+                    }
+                for key in response["letter_recipient"]:
+                    letter_dict["recipient"][key] = response["letter_recipient"][key]
+                for key in response["letter_extensions"]:
+                    if response["letter_extensions"][key] is not None:
+                        letter_dict[key] = response["letter_extensions"][key]
+                st.session_state["letter_dict"] = letter_dict
+                if "user_preferences" in response:
+                    st.session_state["user_preferences"] = response["user_preferences"]
+                    with open("personal_data/"+ self.app_state.user + "/preferences.json", 'w') as json_file:
+                        json.dump(st.session_state["user_preferences"], json_file, indent=4)
+                    st.rerun()
     def cv_modification_agent_run(self, job_ad_infos):
         my_bar = st.progress(0, text="Starting CV modification agent...")
         self.show_current_agents_graph("CV modification")
